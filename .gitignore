@@ -13,5 +13,8 @@ venv/
 dist/
 build/
 .DS_Store
-.venv/
 uv.lock
+data/
+node_modules/
+apps/web/dist/
+apps/web/tsconfig.tsbuildinfo

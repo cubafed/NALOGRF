@@ -9,38 +9,77 @@
 
 ## Статус
 
-Ранний скелет ядра расчёта `tax_core`:
+**Фаза 0–1 (ядро):** `tax_core` — Decimal, FIFO, правила 2024/2025, нормализатор, импортеры CSV.
 
-- денежная арифметика на `Decimal` (float запрещён);
-- доменные модели (операции, лоты, результат года);
-- FIFO-учёт лотов (cost-basis) с трассировкой списаний;
-- налоговые правила, версионируемые по годам (2024, 2025);
-- заглушка источника курсов ЦБ РФ (интерфейс + статический провайдер);
-- golden-тесты.
+**Фаза 2 (веб MVP):** FastAPI + React — загрузка CSV → предпросмотр → расчёт → результат.
 
-Веб (FastAPI + React), импорт CSV с бирж, PDF-отчёт и генерация XML 3-НДФЛ —
-по дорожной карте в [docs/ROADMAP.md](docs/ROADMAP.md).
+## Как запустить
 
-## Структура
+### Требования
 
+- Python 3.12+ ([uv](https://docs.astral.sh/uv/) рекомендуется)
+- Node.js 20+ (для фронтенда)
+
+### 1. API (бэкенд)
+
+```bash
+cd /Users/daviddaler/Documents/hrq
+source $HOME/.local/bin/env   # если используете uv
+uv sync
+uv run uvicorn apps.api.main:app --reload --port 8000
 ```
-packages/tax_core/   ядро расчёта (Decimal, без веб-зависимостей)
-  money.py           денежная арифметика и округления
-  models/            доменные модели (операции, лоты, результат)
-  engine/            FIFO-учёт и оркестрация расчёта
-  rates/             курсы валют (ЦБ РФ)
-  rules/             налоговые правила по годам
-tests/               golden-тесты
-docs/ROADMAP.md      план реализации
+
+> Запускайте uvicorn **из корня репозитория** (`hrq/`), не из `apps/api/`.
+
+API: http://localhost:8000  
+Документация: http://localhost:8000/docs
+
+### 2. Web (фронтенд)
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
+
+Приложение: http://localhost:5173
+
+### Docker (опционально)
+
+```bash
+docker compose -f infra/docker-compose.yml up --build
 ```
 
 ## Тесты
 
 ```bash
-python3 -m pytest
+uv run pytest tests/ -v
+uv run ruff check .
 ```
+
+## Структура
+
+```
+apps/
+  api/          FastAPI REST
+  web/          React + Vite
+packages/
+  tax_core/     ядро расчёта (без веб-зависимостей)
+tests/          unit + API тесты
+infra/          docker-compose
+docs/ROADMAP.md план реализации
+```
+
+## API (MVP)
+
+| Метод | Путь | Описание |
+|-------|------|----------|
+| POST | `/projects` | создать проект |
+| POST | `/projects/{id}/imports` | загрузить CSV (binance/bybit/okx) |
+| GET | `/projects/{id}/transactions` | список операций |
+| POST | `/projects/{id}/calculate` | расчёт НДФЛ |
+| GET | `/projects/{id}/result` | последний результат |
 
 ## Стек
 
-Python 3.12 — ядро. Далее: FastAPI (API), React + TypeScript (веб),
-PostgreSQL + Redis. Обоснование — в [docs/ROADMAP.md](docs/ROADMAP.md).
+Python 3.12, FastAPI, SQLAlchemy, SQLite · React, TypeScript, Vite, TanStack Query
